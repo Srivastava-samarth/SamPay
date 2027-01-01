@@ -106,7 +106,7 @@ func (ac *Controller) ResetPassword() gin.HandlerFunc {
 			)
 			return
 		}
-
+		
 		err := ac.Services.ResetPassword(ctx, request)
 		if err != nil {
 			dto.Fail(

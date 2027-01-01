@@ -6,6 +6,7 @@ import (
 	models "github.com/Srivastava-samarth/sampay/database/models"
 	"github.com/Srivastava-samarth/sampay/utils"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func (pr *Repository) CreatePasswordReset(
@@ -67,6 +68,9 @@ func (pr *Repository) FindByToken(
 	var resetToken models.PasswordResetToken
 
 	err := pr.DB.WithContext(ctx).
+		Clauses(clause.Locking{
+			Strength: "UPDATE",
+		}).
 		Where("token_hash = ?", tokenHash).
 		First(&resetToken).Error
 

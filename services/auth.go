@@ -176,7 +176,33 @@ func (as *Services) ResetPassword(
 		return errors.New("email does not match reset token")
 	}
 
-	passwordReset, errP := as.Repo.FindByToken(
+	hashedPassword, errHP := utils.HashPassword(
+		resetPasswordRequest.NewPassword,
+	)
+	if errHP != nil {
+		return errHP
+	}
+
+	tx := as.DB.WithContext(ctx).Begin()
+	if tx.Error != nil {
+		return tx.Error
+	}
+
+	committed := false
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+			panic(r)
+		}
+
+		if !committed {
+			tx.Rollback()
+		}
+	}()
+
+	repo := as.Repo.WithTx(tx)
+
+	passwordReset, errP := repo.FindByToken(
 		ctx,
 		resetPasswordRequest.ResetToken,
 	)
@@ -200,27 +226,6 @@ func (as *Services) ResetPassword(
 		resetPasswordRequest.ConfirmPassword {
 		return errors.New("passwords do not match")
 	}
-
-	hashedPassword, errHP := utils.HashPassword(
-		resetPasswordRequest.NewPassword,
-	)
-	if errHP != nil {
-		return errHP
-	}
-
-	tx := as.DB.WithContext(ctx).Begin()
-	if tx.Error != nil {
-		return tx.Error
-	}
-
-	defer func() {
-		if r := recover(); r != nil {
-			tx.Rollback()
-			panic(r)
-		}
-	}()
-
-	repo := as.Repo.WithTx(tx)
 
 	mustChangePassword := false
 	updateUserRequest := &dto.UpdateUserRequest{
@@ -251,6 +256,8 @@ func (as *Services) ResetPassword(
 	if err := tx.Commit().Error; err != nil {
 		return err
 	}
+
+	committed = true
 
 	return nil
 }
