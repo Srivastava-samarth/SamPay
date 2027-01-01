@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"crypto/ed25519"
 	"os"
 	"testing"
 
@@ -74,16 +75,20 @@ func TestMain(m *testing.M) {
 		notificationService,
 	)
 
+	dummySeed := make([]byte, ed25519.SeedSize)
+	dummyPrivateKey := ed25519.NewKeyFromSeed(dummySeed)
+	dummyPublicKey := dummyPrivateKey.Public().(ed25519.PublicKey)
+
 	natsClient, errN := nats.NewClient(
 		&config.NatsConfig{},
 		testServices,
 		testRepo,
 		temporalClient,
-		[]byte{},
-		[]byte{},
+		dummyPrivateKey,
+		dummyPublicKey,
 	)
 
-	if errN != nil{
+	if errN != nil {
 		panic(errN)
 	}
 
