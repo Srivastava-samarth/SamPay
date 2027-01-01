@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -223,6 +224,7 @@ func (ms *Services) UpdateMerchantStatus(
 }
 
 func (ms *Services) UpdateMerchantKycInfo(
+	ctx context.Context,
 	request *dto.UpdateMerchantKycRequest,
 	merchantID uuid.UUID,
 ) (*models.Merchant, error) {
@@ -265,6 +267,7 @@ func (ms *Services) UpdateMerchantKycInfo(
 
 		complianceResult, err = ms.
 			PerformIndividualComplianceCheck(
+				ctx,
 				complianceIndividualRequest,
 				merchantID,
 			)
@@ -286,6 +289,7 @@ func (ms *Services) UpdateMerchantKycInfo(
 
 		complianceResult, err = ms.
 			PerformCorporateComplianceCheck(
+				ctx,
 				complianceCorporateRequest,
 				merchantID,
 			)

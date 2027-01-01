@@ -34,6 +34,7 @@ func TestPerformIndividualComplianceCheck(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			response, err := testServices.PerformIndividualComplianceCheck(
+				t.Context(),
 				tt.request,
 				merchantID,
 			)
@@ -110,6 +111,7 @@ func TestPerformCorporateComplianceCheck(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := testServices.PerformCorporateComplianceCheck(
+				t.Context(),
 				tt.request,
 				merchantID,
 			)
