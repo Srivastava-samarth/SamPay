@@ -30,6 +30,7 @@ func (a *Registry) PerformComplianceCheck(
 		}
 
 		return a.Services.PerformIndividualComplianceCheck(
+			ctx,
 			individualComplianceRequest,
 			merchantID,
 		)
@@ -43,6 +44,7 @@ func (a *Registry) PerformComplianceCheck(
 		TaxID:                request.Company.TaxID,
 	}
 	return a.Services.PerformCorporateComplianceCheck(
+		ctx,
 		companyComplianceRequest,
 		merchantID,
 	)

@@ -117,7 +117,7 @@ func TestGetMerchantUserByUserID(t *testing.T) {
 		t.Fatalf("failed to create merchant user: %v", err)
 	}
 
-	result, err := testRepo.GetMerchantUserByUserID(user.ID)
+	result, err := testRepo.GetMerchantUserByUserID(t.Context(), user.ID)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -137,7 +137,7 @@ func TestGetMerchantUserByUserID(t *testing.T) {
 
 	nonExistingUserID := uuid.New()
 
-	_, err = testRepo.GetMerchantUserByUserID(nonExistingUserID)
+	_, err = testRepo.GetMerchantUserByUserID(t.Context(), nonExistingUserID)
 
 	if err == nil {
 		t.Fatal("expected error for non-existing user")

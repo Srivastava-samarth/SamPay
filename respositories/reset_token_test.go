@@ -43,7 +43,7 @@ func TestCreatePasswordReset(t *testing.T) {
 		CreatedAt: createdAt,
 	}
 
-	result, err := testRepo.CreatePasswordReset(resetToken)
+	result, err := testRepo.CreatePasswordReset(t.Context(), resetToken)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -107,7 +107,7 @@ func TestUpdatePasswordReset(t *testing.T) {
 	usedAt := time.Now()
 	resetToken.UsedAt = usedAt
 
-	result, err := testRepo.UpdatePasswordReset(resetToken)
+	result, err := testRepo.UpdatePasswordReset(t.Context(), resetToken)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -126,7 +126,7 @@ func TestUpdatePasswordReset(t *testing.T) {
 		UsedAt: usedAt,
 	}
 
-	_, err = testRepo.UpdatePasswordReset(nonExisting)
+	_, err = testRepo.UpdatePasswordReset(t.Context(), nonExisting)
 
 	if err == nil {
 		t.Fatal("expected record not found error")
@@ -173,7 +173,7 @@ func TestFindByToken(t *testing.T) {
 		t.Fatalf("failed to create reset token: %v", err)
 	}
 
-	result, err := testRepo.FindByToken(token)
+	result, err := testRepo.FindByToken(t.Context(), token)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -193,7 +193,7 @@ func TestFindByToken(t *testing.T) {
 
 	invalidToken := "invalid-token-" + uuid.NewString()
 
-	_, err = testRepo.FindByToken(invalidToken)
+	_, err = testRepo.FindByToken(t.Context(), invalidToken)
 
 	if err == nil {
 		t.Fatal("expected error for invalid token")

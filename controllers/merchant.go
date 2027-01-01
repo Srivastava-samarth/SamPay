@@ -416,7 +416,11 @@ func (mc *Controller) UpdateMerchantKyc() gin.HandlerFunc {
 			return
 		}
 
-		updatedMerchant, errUM := mc.Services.UpdateMerchantKycInfo(updateMerchantPayload, pasredMerchantId)
+		updatedMerchant, errUM := mc.Services.UpdateMerchantKycInfo(
+			c.Request.Context(),
+			updateMerchantPayload,
+			pasredMerchantId,
+		)
 		if errUM != nil {
 			dto.Fail(
 				c,

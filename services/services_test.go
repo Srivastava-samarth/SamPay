@@ -24,7 +24,7 @@ func TestMain(m *testing.M) {
 
 	// Initialize repositories
 	repo := repositories.NewRepository(db)
-	jwtService := middlewares.NewJwt(&config.JWTConfig{})
+	jwtService := middlewares.NewJwt(&config.JWTConfig{}, repo)
 	libs := libs.NewLibs(&config.InternalConfig{})
 
 	notificationService, err := notifications.NewEmailService(config.SMTPConfig{})

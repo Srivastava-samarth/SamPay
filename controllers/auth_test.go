@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -121,7 +122,7 @@ func TestLogin(t *testing.T) {
 			MustChangePassword: &mustChangePassword,
 		}
 
-		newUser, errUU := testRepo.UpdateUser(user.ID, userUpdate)
+		newUser, errUU := testRepo.UpdateUser(context.Background(), user.ID, userUpdate)
 		if errUU != nil {
 			t.Fatalf("failed to update user: %v", err)
 		}

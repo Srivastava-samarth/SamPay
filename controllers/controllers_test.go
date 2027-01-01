@@ -1,10 +1,12 @@
 package controllers
 
 import (
+	"crypto/ed25519"
 	"os"
 	"testing"
 
 	"github.com/Srivastava-samarth/sampay/config"
+	models "github.com/Srivastava-samarth/sampay/database/models"
 	"github.com/Srivastava-samarth/sampay/libs"
 	"github.com/Srivastava-samarth/sampay/middlewares"
 	"github.com/Srivastava-samarth/sampay/nats"
@@ -37,6 +39,10 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 
+	if err := db.AutoMigrate(&models.AccessToken{}); err != nil {
+		panic(err)
+	}
+
 	temporalConfig := &config.TemporalConfig{
 		Host: "localhost:7233",
 	}
@@ -51,7 +57,7 @@ func TestMain(m *testing.M) {
 	jwtService := middlewares.NewJwt(&config.JWTConfig{
 		AccessExpiry:  "3600",
 		RefreshExpiry: "86400",
-	})
+	}, testRepo)
 
 	notificationService, err := notifications.NewEmailService(
 		config.SMTPConfig{
@@ -74,16 +80,20 @@ func TestMain(m *testing.M) {
 		notificationService,
 	)
 
+	dummySeed := make([]byte, ed25519.SeedSize)
+	dummyPrivateKey := ed25519.NewKeyFromSeed(dummySeed)
+	dummyPublicKey := dummyPrivateKey.Public().(ed25519.PublicKey)
+
 	natsClient, errN := nats.NewClient(
 		&config.NatsConfig{},
 		testServices,
 		testRepo,
 		temporalClient,
-		[]byte{},
-		[]byte{},
+		dummyPrivateKey,
+		dummyPublicKey,
 	)
 
-	if errN != nil{
+	if errN != nil {
 		panic(errN)
 	}
 

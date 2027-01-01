@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 )
 
 func (cs *Services) PerformIndividualComplianceCheck(
+	ctx context.Context,
 	request *dto.IndividualComplianceCheckRequest,
 	merchantID uuid.UUID,
 ) (*dto.ComplianceCheckResponse, error) {
@@ -76,7 +78,7 @@ func (cs *Services) PerformIndividualComplianceCheck(
 		}
 	}
 
-	blockedUser, err := cs.Repo.GetBlockedUserByEmail(request.Email)
+	blockedUser, err := cs.Repo.GetBlockedUserByEmail(ctx, request.Email)
 	if err != nil && err != gorm.ErrRecordNotFound {
 		return nil, err
 	}
@@ -118,6 +120,7 @@ func (cs *Services) PerformIndividualComplianceCheck(
 }
 
 func (cs *Services) PerformCorporateComplianceCheck(
+	ctx context.Context,
 	request *dto.CompanyComplianceCheckRequest,
 	merchantID uuid.UUID,
 ) (*dto.ComplianceCheckResponse, error) {
@@ -236,6 +239,7 @@ func (cs *Services) PerformCorporateComplianceCheck(
 
 	// Check merchant email against blocked users
 	blockedUser, err := cs.Repo.GetBlockedUserByEmail(
+		ctx,
 		request.Email,
 	)
 

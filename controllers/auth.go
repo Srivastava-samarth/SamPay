@@ -1,7 +1,9 @@
 package controllers
 
 import (
+	"context"
 	"net/http"
+	"time"
 
 	"github.com/Srivastava-samarth/sampay/dto"
 	"github.com/Srivastava-samarth/sampay/temporal"
@@ -13,6 +15,8 @@ import (
 
 func (ac *Controller) Login() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+		defer cancel()
 		var loginRequest *dto.AuthRequest
 		if err := c.ShouldBindJSON(&loginRequest); err != nil {
 			dto.Fail(
@@ -24,7 +28,7 @@ func (ac *Controller) Login() gin.HandlerFunc {
 			return
 		}
 
-		response, err := ac.Services.Authentication(loginRequest)
+		response, err := ac.Services.Authentication(ctx, loginRequest)
 		if err != nil {
 			dto.Fail(
 				c,
@@ -41,6 +45,9 @@ func (ac *Controller) Login() gin.HandlerFunc {
 
 func (ac *Controller) ForgotPassword() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+		defer cancel()
+
 		var request *dto.ForgotPasswordRequest
 
 		if err := c.ShouldBindJSON(&request); err != nil {
@@ -59,7 +66,7 @@ func (ac *Controller) ForgotPassword() gin.HandlerFunc {
 		}
 
 		_, err := ac.TemporalClient.ExecuteWorkflow(
-			c.Request.Context(),
+			ctx,
 			workflowOptions,
 			workflows.ForgotPasswordWorkflow,
 			request,
@@ -85,6 +92,9 @@ func (ac *Controller) ForgotPassword() gin.HandlerFunc {
 
 func (ac *Controller) ResetPassword() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+		defer cancel()
+
 		var request *dto.ResetPasswordRequest
 
 		if err := c.ShouldBindJSON(&request); err != nil {
@@ -96,8 +106,8 @@ func (ac *Controller) ResetPassword() gin.HandlerFunc {
 			)
 			return
 		}
-
-		err := ac.Services.ResetPassword(request)
+		
+		err := ac.Services.ResetPassword(ctx, request)
 		if err != nil {
 			dto.Fail(
 				c,
@@ -118,6 +128,9 @@ func (ac *Controller) ResetPassword() gin.HandlerFunc {
 
 func (ac *Controller) RefreshToken() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+		defer cancel()
+
 		var request *dto.RefreshTokenRequest
 		if err := c.ShouldBindJSON(&request); err != nil {
 			dto.Fail(
@@ -129,7 +142,7 @@ func (ac *Controller) RefreshToken() gin.HandlerFunc {
 			return
 		}
 
-		response, errR := ac.Services.RefreshToken(request)
+		response, errR := ac.Services.RefreshToken(ctx, request)
 		if errR != nil {
 			dto.Fail(
 				c,

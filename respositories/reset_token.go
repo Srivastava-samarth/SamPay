@@ -1,14 +1,18 @@
 package repositories
 
 import (
+	"context"
+
 	models "github.com/Srivastava-samarth/sampay/database/models"
 	"github.com/Srivastava-samarth/sampay/utils"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func (pr *Repository) CreatePasswordReset(
+	ctx context.Context,
 	resetRequest *models.PasswordResetToken,
-	) (*models.PasswordResetToken, error) {
+) (*models.PasswordResetToken, error) {
 	resetRequestPayload := &models.PasswordResetToken{
 		ID:        utils.GenerateUUID(),
 		UserID:    resetRequest.UserID,
@@ -17,17 +21,18 @@ func (pr *Repository) CreatePasswordReset(
 		CreatedAt: resetRequest.CreatedAt,
 	}
 
-	if err := pr.DB.Create(resetRequestPayload).Error; err != nil {
+	if err := pr.DB.WithContext(ctx).Create(resetRequestPayload).Error; err != nil {
 		return nil, err
 	}
 	return resetRequestPayload, nil
 }
 
 func (pr *Repository) UpdatePasswordReset(
+	ctx context.Context,
 	resetRequest *models.PasswordResetToken,
 ) (*models.PasswordResetToken, error) {
 
-	result := pr.DB.
+	result := pr.DB.WithContext(ctx).
 		Model(&models.PasswordResetToken{}).
 		Where("id = ?", resetRequest.ID).
 		Updates(map[string]interface{}{
@@ -44,7 +49,7 @@ func (pr *Repository) UpdatePasswordReset(
 
 	var updatedResetToken models.PasswordResetToken
 
-	if err := pr.DB.
+	if err := pr.DB.WithContext(ctx).
 		Where("id = ?", resetRequest.ID).
 		First(&updatedResetToken).Error; err != nil {
 		return nil, err
@@ -54,6 +59,7 @@ func (pr *Repository) UpdatePasswordReset(
 }
 
 func (pr *Repository) FindByToken(
+	ctx context.Context,
 	token string,
 ) (*models.PasswordResetToken, error) {
 
@@ -61,7 +67,10 @@ func (pr *Repository) FindByToken(
 
 	var resetToken models.PasswordResetToken
 
-	err := pr.DB.
+	err := pr.DB.WithContext(ctx).
+		Clauses(clause.Locking{
+			Strength: "UPDATE",
+		}).
 		Where("token_hash = ?", tokenHash).
 		First(&resetToken).Error
 
