@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/Srivastava-samarth/sampay/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
@@ -37,6 +38,20 @@ func (j *Jwt) Authenticate() gin.HandlerFunc {
 				"message": "invalid or expired access token",
 			})
 			return
+		}
+
+		if j.Repo != nil {
+			isActive, err := j.Repo.IsAccessTokenActive(
+				c.Request.Context(),
+				userID,
+				utils.HashToken(parts[1]),
+			)
+			if err != nil || !isActive {
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+					"message": "invalid or expired access token",
+				})
+				return
+			}
 		}
 
 		c.Set("user_id", userID)

@@ -36,11 +36,11 @@ func main() {
 	}
 
 	sampayPrivateKey, errD := base64.StdEncoding.DecodeString(cfg.Internal.SampayPrivateKey)
-	if errD != nil{
+	if errD != nil {
 		log.Fatalf("decode SamPay private key: %v", err)
 	}
-	bankPublicKey,errD := base64.StdEncoding.DecodeString(cfg.Internal.BankPublicKey)
-	if errD != nil{
+	bankPublicKey, errD := base64.StdEncoding.DecodeString(cfg.Internal.BankPublicKey)
+	if errD != nil {
 		log.Fatalf("decode bank public key: %v", err)
 	}
 
@@ -64,7 +64,7 @@ func main() {
 	}
 	defer temporalClient.Close()
 
-	jwtService := middlewares.NewJwt(&cfg.JWT)
+	jwtService := middlewares.NewJwt(&cfg.JWT, repo)
 
 	libs := libs.NewLibs(&cfg.Internal)
 
@@ -108,11 +108,11 @@ func main() {
 	}
 
 	ctx, stop := signal.NotifyContext(
-    context.Background(),
-    os.Interrupt,
-    syscall.SIGTERM,
-)
-defer stop()
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stop()
 
 	bankingConsumer, err :=
 		natsClient.CreateBankingResponsesConsumer(ctx)

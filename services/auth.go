@@ -80,9 +80,30 @@ func (as *Services) Authentication(
 		RefreshTokenHash: hashedRefreshToken,
 		ExpiresAt:        refreshTokenExpiry,
 	}
-	_, errUS := as.Repo.CreateUserSession(ctx, userSessionRequestPayload)
+	userSession, errUS := as.Repo.CreateUserSession(ctx, userSessionRequestPayload)
 	if errUS != nil {
 		return nil, errUS
+	}
+
+	accessExpirySeconds, errAES := strconv.ParseInt(
+		as.JwtService.Config.AccessExpiry,
+		10,
+		64,
+	)
+	if errAES != nil {
+		return nil, errAES
+	}
+
+	accessTokenRecord := &models.AccessToken{
+		UserID:         merchantUser.UserID,
+		RefreshTokenID: userSession.ID,
+		TokenHash:      utils.HashToken(token),
+		ExpiresAt: time.Now().Add(
+			time.Duration(accessExpirySeconds) * time.Second,
+		),
+	}
+	if _, err := as.Repo.CreateAccessToken(ctx, accessTokenRecord); err != nil {
+		return nil, err
 	}
 
 	authResponse = &dto.AuthResponse{
@@ -318,6 +339,31 @@ func (as *Services) RefreshToken(
 	)
 
 	if err != nil {
+		return nil, err
+	}
+
+	if err := repo.RevokeAccessTokensByRefreshTokenID(ctx, userSession.ID); err != nil {
+		return nil, err
+	}
+
+	accessExpirySeconds, err := strconv.ParseInt(
+		as.JwtService.Config.AccessExpiry,
+		10,
+		64,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	accessTokenRecord := &models.AccessToken{
+		UserID:         userSession.UserID,
+		RefreshTokenID: userSession.ID,
+		TokenHash:      utils.HashToken(accessToken),
+		ExpiresAt: time.Now().Add(
+			time.Duration(accessExpirySeconds) * time.Second,
+		),
+	}
+	if _, err := repo.CreateAccessToken(ctx, accessTokenRecord); err != nil {
 		return nil, err
 	}
 

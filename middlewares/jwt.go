@@ -8,20 +8,26 @@ import (
 	"time"
 
 	"github.com/Srivastava-samarth/sampay/config"
+	repositories "github.com/Srivastava-samarth/sampay/respositories"
 	"github.com/dgrijalva/jwt-go"
 	"github.com/google/uuid"
 )
 
 type Jwt struct {
 	Config *config.JWTConfig
+	Repo   *repositories.Repository
 }
 
 func NewJwt(
 	jwt *config.JWTConfig,
+	repo *repositories.Repository,
 ) *Jwt {
-	return &Jwt{
+	jwtService := &Jwt{
 		Config: jwt,
+		Repo:   repo,
 	}
+
+	return jwtService
 }
 
 func (j *Jwt) GenarateTokenAndExpiry(
@@ -40,6 +46,7 @@ func (j *Jwt) GenarateTokenAndExpiry(
 		"merchant_id": merchantID.String(),
 		"role":        role,
 		"type":        "access",
+		"jti":         uuid.New().String(),
 		"exp":         expiry.Unix(),
 		"iat":         time.Now().Unix(),
 	}
