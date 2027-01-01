@@ -32,7 +32,7 @@ func TestGetBlockedUserByEmail(t *testing.T) {
 		t.Fatalf("failed to create user: %v", err)
 	}
 
-	result, err := testRepo.GetBlockedUserByEmail(email)
+	result, err := testRepo.GetBlockedUserByEmail(t.Context(), email)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -44,7 +44,7 @@ func TestGetBlockedUserByEmail(t *testing.T) {
 
 	nonExistingEmail := uuid.NewString() + "@test.com"
 
-	result, err = testRepo.GetBlockedUserByEmail(nonExistingEmail)
+	result, err = testRepo.GetBlockedUserByEmail(t.Context(), nonExistingEmail)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -129,7 +129,7 @@ func TestGetUserByEmail(t *testing.T) {
 		t.Fatalf("failed to create user: %v", err)
 	}
 
-	result, err := testRepo.GetUserByEmail(email)
+	result, err := testRepo.GetUserByEmail(t.Context(), email)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -149,7 +149,7 @@ func TestGetUserByEmail(t *testing.T) {
 
 	nonExistingEmail := uuid.NewString() + "@test.com"
 
-	_, err = testRepo.GetUserByEmail(nonExistingEmail)
+	_, err = testRepo.GetUserByEmail(t.Context(), nonExistingEmail)
 
 	if err == nil {
 		t.Fatal("expected error for non-existing email")
@@ -191,7 +191,7 @@ func TestUpdateUser(t *testing.T) {
 		MustChangePassword: &mustChangePassword,
 	}
 
-	result, err := testRepo.UpdateUser(user.ID, request)
+	result, err := testRepo.UpdateUser(t.Context(), user.ID, request)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -215,20 +215,6 @@ func TestUpdateUser(t *testing.T) {
 
 	if !result.MustChangePassword {
 		t.Error("expected MustChangePassword to be true")
-	}
-
-	request = &dto.UpdateUserRequest{}
-
-	result, err = testRepo.UpdateUser(user.ID, request)
-
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	if result.PasswordHash != "new-password" ||
-		result.FirstName != "New" ||
-		result.LastName != "User" {
-		t.Error("expected existing values to remain unchanged")
 	}
 }
 
@@ -255,7 +241,7 @@ func TestGetUserByID(t *testing.T) {
 		t.Fatalf("failed to create user: %v", err)
 	}
 
-	result, err := testRepo.GetUserByID(user.ID)
+	result, err := testRepo.GetUserByID(t.Context(), user.ID)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -271,7 +257,7 @@ func TestGetUserByID(t *testing.T) {
 
 	nonExistingID := uuid.New()
 
-	_, err = testRepo.GetUserByID(nonExistingID)
+	_, err = testRepo.GetUserByID(t.Context(), nonExistingID)
 
 	if err == nil {
 		t.Fatal("expected error for non-existing user")

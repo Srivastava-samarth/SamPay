@@ -13,10 +13,11 @@ import (
 )
 
 func (ur *Repository) GetBlockedUserByEmail(
+	ctx context.Context,
 	email string,
 ) (bool, error) {
 	var user models.User
-	err := ur.DB.Where("email = ? AND status = ?", email, constants.MerchantStatusSuspended).First(&user).Error
+	err := ur.DB.WithContext(ctx).Where("email = ? AND status = ?", email, constants.MerchantStatusSuspended).First(&user).Error
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return false, nil

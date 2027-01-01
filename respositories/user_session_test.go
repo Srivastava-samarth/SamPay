@@ -41,7 +41,7 @@ func TestCreateUserSession(t *testing.T) {
 		ExpiresAt:        expiresAt,
 	}
 
-	result, err := testRepo.CreateUserSession(session)
+	result, err := testRepo.CreateUserSession(t.Context(), session)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -113,7 +113,7 @@ func TestGetUserSessionByRefreshTokenHash(t *testing.T) {
 		t.Fatalf("failed to create user session: %v", err)
 	}
 
-	result, err := testRepo.GetUserSessionByRefreshTokenHash(refreshTokenHash)
+	result, err := testRepo.GetUserSessionByRefreshTokenHash(t.Context(), refreshTokenHash)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -133,7 +133,7 @@ func TestGetUserSessionByRefreshTokenHash(t *testing.T) {
 
 	invalidHash := "invalid-refresh-token-" + uuid.NewString()
 
-	_, err = testRepo.GetUserSessionByRefreshTokenHash(invalidHash)
+	_, err = testRepo.GetUserSessionByRefreshTokenHash(t.Context(), invalidHash)
 
 	if err == nil {
 		t.Fatal("expected error for invalid refresh token hash")
