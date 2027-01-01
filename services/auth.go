@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
@@ -14,11 +15,12 @@ import (
 )
 
 func (as *Services) Authentication(
+	ctx context.Context,
 	authRequest *dto.AuthRequest,
-	) (*dto.AuthResponse, error) {
+) (*dto.AuthResponse, error) {
 	var authResponse *dto.AuthResponse
 
-	user, errU := as.Repo.GetUserByEmail(authRequest.Email)
+	user, errU := as.Repo.GetUserByEmail(ctx, authRequest.Email)
 	if errU != nil {
 		return nil, errU
 	}
@@ -35,7 +37,7 @@ func (as *Services) Authentication(
 		return nil, errors.New("temporary password can't be used. Please reset the password")
 	}
 
-	merchantUser, errMU := as.Repo.GetMerchantUserByUserID(user.ID)
+	merchantUser, errMU := as.Repo.GetMerchantUserByUserID(ctx, user.ID)
 	if errMU != nil {
 		return nil, errMU
 	}
@@ -78,7 +80,7 @@ func (as *Services) Authentication(
 		RefreshTokenHash: hashedRefreshToken,
 		ExpiresAt:        refreshTokenExpiry,
 	}
-	_, errUS := as.Repo.CreateUserSession(userSessionRequestPayload)
+	_, errUS := as.Repo.CreateUserSession(ctx, userSessionRequestPayload)
 	if errUS != nil {
 		return nil, errUS
 	}
@@ -94,8 +96,9 @@ func (as *Services) Authentication(
 }
 
 func (as *Services) ForgotPasswod(
+	ctx context.Context,
 	forgotPasswordRequest *dto.ForgotPasswordRequest,
-	) error {
+) error {
 	start := time.Now()
 
 	fmt.Printf(
@@ -110,7 +113,7 @@ func (as *Services) ForgotPasswod(
 			time.Since(start),
 		)
 	}()
-	user, errU := as.Repo.GetUserByEmail(forgotPasswordRequest.Email)
+	user, errU := as.Repo.GetUserByEmail(ctx, forgotPasswordRequest.Email)
 	if errU != nil {
 		return errU
 	}
@@ -146,7 +149,7 @@ func (as *Services) ForgotPasswod(
 		CreatedAt: time.Now(),
 	}
 
-	_, errPR := as.Repo.CreatePasswordReset(passwordResetPayload)
+	_, errPR := as.Repo.CreatePasswordReset(ctx, passwordResetPayload)
 	if errPR != nil {
 		return errPR
 	}
@@ -159,6 +162,7 @@ func (as *Services) ForgotPasswod(
 }
 
 func (as *Services) ResetPassword(
+	ctx context.Context,
 	resetPasswordRequest *dto.ResetPasswordRequest,
 ) error {
 	userID, email, err := as.JwtService.ValidateResetPaasword(
@@ -173,6 +177,7 @@ func (as *Services) ResetPassword(
 	}
 
 	passwordReset, errP := as.Repo.FindByToken(
+		ctx,
 		resetPasswordRequest.ResetToken,
 	)
 	if errP != nil {
@@ -203,7 +208,7 @@ func (as *Services) ResetPassword(
 		return errHP
 	}
 
-	tx := as.DB.Begin()
+	tx := as.DB.WithContext(ctx).Begin()
 	if tx.Error != nil {
 		return tx.Error
 	}
@@ -223,7 +228,7 @@ func (as *Services) ResetPassword(
 		MustChangePassword: &mustChangePassword,
 	}
 
-	_, err = repo.UpdateUser(userID, updateUserRequest)
+	_, err = repo.UpdateUser(ctx, userID, updateUserRequest)
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -235,6 +240,7 @@ func (as *Services) ResetPassword(
 	}
 
 	_, err = repo.UpdatePasswordReset(
+		ctx,
 		updatePasswordResetRequest,
 	)
 	if err != nil {
@@ -250,10 +256,11 @@ func (as *Services) ResetPassword(
 }
 
 func (as *Services) RefreshToken(
+	ctx context.Context,
 	refreshTokenRequest *dto.RefreshTokenRequest,
 ) (*dto.AuthResponse, error) {
 
-	tx := as.DB.Begin()
+	tx := as.DB.WithContext(ctx).Begin()
 	if tx.Error != nil {
 		return nil, tx.Error
 	}
@@ -274,7 +281,7 @@ func (as *Services) RefreshToken(
 	repo := as.Repo.WithTx(tx)
 
 	userSession, err := repo.
-		GetUserSessionByRefreshTokenHash(refreshTokenRequest.RefreshToken)
+		GetUserSessionByRefreshTokenHash(ctx, refreshTokenRequest.RefreshToken)
 
 	if err != nil {
 		return nil, err
@@ -286,12 +293,12 @@ func (as *Services) RefreshToken(
 		return nil, errors.New("refresh token expired")
 	}
 
-	user, err := repo.GetUserByID(userSession.UserID)
+	user, err := repo.GetUserByID(ctx, userSession.UserID)
 	if err != nil {
 		return nil, err
 	}
 
-	merchantUser, err := repo.GetMerchantUserByUserID(userSession.UserID)
+	merchantUser, err := repo.GetMerchantUserByUserID(ctx, userSession.UserID)
 
 	if err != nil {
 		return nil, err

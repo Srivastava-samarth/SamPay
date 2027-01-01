@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"context"
 	"time"
 
 	"github.com/Srivastava-samarth/sampay/constants"
@@ -13,7 +14,7 @@ import (
 
 func (ur *Repository) GetBlockedUserByEmail(
 	email string,
-	) (bool, error) {
+) (bool, error) {
 	var user models.User
 	err := ur.DB.Where("email = ? AND status = ?", email, constants.MerchantStatusSuspended).First(&user).Error
 	if err != nil {
@@ -27,7 +28,7 @@ func (ur *Repository) GetBlockedUserByEmail(
 
 func (ur *Repository) CreateUser(
 	request *models.User,
-	) (*models.User, error) {
+) (*models.User, error) {
 	user := &models.User{
 		ID:                 utils.GenerateUUID(),
 		Email:              request.Email,
@@ -47,10 +48,11 @@ func (ur *Repository) CreateUser(
 }
 
 func (ur *Repository) GetUserByEmail(
+	ctx context.Context,
 	email string,
-	) (*models.User, error) {
+) (*models.User, error) {
 	var user *models.User
-	err := ur.DB.Where("email= ?", email).First(&user).Error
+	err := ur.DB.WithContext(ctx).Where("email= ?", email).First(&user).Error
 	if err != nil {
 		return nil, err
 	}
@@ -58,9 +60,10 @@ func (ur *Repository) GetUserByEmail(
 }
 
 func (ur *Repository) UpdateUser(
-	userID uuid.UUID, 
+	ctx context.Context,
+	userID uuid.UUID,
 	request *dto.UpdateUserRequest,
-	) (*models.User, error) {
+) (*models.User, error) {
 	updates := map[string]interface{}{
 		"updated_at": time.Now(),
 	}
@@ -79,7 +82,7 @@ func (ur *Repository) UpdateUser(
 
 	updates["must_change_password"] = request.MustChangePassword
 
-	err := ur.DB.
+	err := ur.DB.WithContext(ctx).
 		Model(&models.User{}).
 		Where("id = ?", userID).
 		Updates(updates).Error
@@ -89,7 +92,7 @@ func (ur *Repository) UpdateUser(
 	}
 
 	var updatedUser models.User
-	err = ur.DB.
+	err = ur.DB.WithContext(ctx).
 		Where("id = ?", userID).
 		First(&updatedUser).Error
 
@@ -101,10 +104,11 @@ func (ur *Repository) UpdateUser(
 }
 
 func (ur *Repository) GetUserByID(
+	ctx context.Context,
 	userId uuid.UUID,
-	) (*models.User, error) {
+) (*models.User, error) {
 	var user *models.User
-	err := ur.DB.Where("id= ?", userId).First(&user).Error
+	err := ur.DB.WithContext(ctx).Where("id= ?", userId).First(&user).Error
 	if err != nil {
 		return nil, err
 	}
@@ -121,9 +125,9 @@ func (ur *Repository) GetUsers() ([]*models.User, error) {
 }
 
 func (ur *Repository) UpdateUserStatus(
-	status string, 
+	status string,
 	userID uuid.UUID,
-	) (*models.User, error) {
+) (*models.User, error) {
 	updates := map[string]interface{}{
 		"status":     status,
 		"updated_at": time.Now(),

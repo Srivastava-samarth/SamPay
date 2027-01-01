@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"errors"
 
 	models "github.com/Srivastava-samarth/sampay/database/models"
@@ -16,7 +17,7 @@ type CreatedUserResult struct {
 
 func (us *Services) CreateUser(
 	userRequest *dto.CreateUserRequest,
-	) (*CreatedUserResult, error) {
+) (*CreatedUserResult, error) {
 	if userRequest == nil {
 		return nil, errors.New("request is required")
 	}
@@ -72,11 +73,11 @@ func (us *Services) CreateUser(
 
 func (us *Services) GetUser(
 	userId uuid.UUID,
-	) (*models.User, error) {
+) (*models.User, error) {
 	if userId == uuid.Nil {
 		return nil, errors.New("user_id is required")
 	}
-	user, errU := us.Repo.GetUserByID(userId)
+	user, errU := us.Repo.GetUserByID(context.Background(), userId)
 	if errU != nil {
 		return nil, errU
 	}
@@ -119,13 +120,13 @@ func (us *Services) UpdateUser(
 		MustChangePassword: request.MustChangePassword,
 	}
 
-	return us.Repo.UpdateUser(userID, updatedUserPayload)
+	return us.Repo.UpdateUser(context.Background(), userID, updatedUserPayload)
 }
 
 func (us *Services) UpdateUserStatus(
-	status string, 
+	status string,
 	userID uuid.UUID,
-	) (*models.User, error) {
+) (*models.User, error) {
 	if userID == uuid.Nil {
 		return nil, errors.New("user_id is required")
 	}
@@ -138,7 +139,7 @@ func (us *Services) UpdateUserStatus(
 		return nil, errors.New("invalid user status")
 	}
 
-	user, errU := us.Repo.GetUserByID(userID)
+	user, errU := us.Repo.GetUserByID(context.Background(), userID)
 	if errU != nil {
 		return nil, errU
 	}
@@ -157,7 +158,7 @@ func (us *Services) UpdateUserStatus(
 
 func (us *Services) GetUsersByMerchant(
 	merchantID uuid.UUID,
-	) ([]*models.User, error) {
+) ([]*models.User, error) {
 	if merchantID == uuid.Nil {
 		return nil, errors.New("merchant_id is required")
 	}
@@ -168,7 +169,7 @@ func (us *Services) GetUsersByMerchant(
 
 	var users []*models.User
 	for _, merchantUser := range merchantUsers {
-		user, errU := us.Repo.GetUserByID(merchantUser.UserID)
+		user, errU := us.Repo.GetUserByID(context.Background(), merchantUser.UserID)
 		if errU != nil {
 			return nil, errU
 		}

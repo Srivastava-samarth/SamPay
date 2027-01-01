@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"context"
 	"time"
 
 	models "github.com/Srivastava-samarth/sampay/database/models"
@@ -10,7 +11,7 @@ import (
 
 func (mur *Repository) CreateMerchantUser(
 	merchantUser *models.MerchantUser,
-	) (*models.MerchantUser, error) {
+) (*models.MerchantUser, error) {
 	newMerchantUser := &models.MerchantUser{
 		ID:         utils.GenerateUUID(),
 		MerchantID: merchantUser.MerchantID,
@@ -29,10 +30,11 @@ func (mur *Repository) CreateMerchantUser(
 }
 
 func (mur *Repository) GetMerchantUserByUserID(
+	ctx context.Context,
 	userID uuid.UUID,
-	) (*models.MerchantUser, error) {
+) (*models.MerchantUser, error) {
 	var merchantUser *models.MerchantUser
-	err := mur.DB.Where("user_id = ?", userID).First(&merchantUser).Error
+	err := mur.DB.WithContext(ctx).Where("user_id = ?", userID).First(&merchantUser).Error
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +43,7 @@ func (mur *Repository) GetMerchantUserByUserID(
 
 func (mur *Repository) GetMerchantUsersByMerchantID(
 	merchantID uuid.UUID,
-	) ([]*models.MerchantUser, error) {
+) ([]*models.MerchantUser, error) {
 	var merchantUsers []*models.MerchantUser
 	err := mur.DB.
 		Where("merchant_id = ?", merchantID).
