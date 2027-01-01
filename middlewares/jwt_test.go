@@ -26,7 +26,7 @@ func TestGenarateTokenAndExpiry(t *testing.T) {
 	role := "owner"
 
 	t.Run("valid token", func(t *testing.T) {
-		j := NewJwt(testJWTConfig())
+		j := NewJwt(testJWTConfig(), nil)
 
 		token, err := j.GenarateTokenAndExpiry(
 			userID,
@@ -49,7 +49,7 @@ func TestGenarateTokenAndExpiry(t *testing.T) {
 		cfg := testJWTConfig()
 		cfg.AccessExpiry = expiry
 
-		j := NewJwt(cfg)
+		j := NewJwt(cfg, nil)
 
 		_, err := j.GenarateTokenAndExpiry(
 			userID,
@@ -90,7 +90,7 @@ func TestGenerateResetPasswordToken(t *testing.T) {
 	email := "test@example.com"
 
 	t.Run("valid token", func(t *testing.T) {
-		j := NewJwt(testJWTConfig())
+		j := NewJwt(testJWTConfig(), nil)
 
 		token, err := j.GenerateResetPasswordToken(
 			userID,
@@ -112,7 +112,7 @@ func TestGenerateResetPasswordToken(t *testing.T) {
 		cfg := testJWTConfig()
 		cfg.AccessExpiry = expiry
 
-		j := NewJwt(cfg)
+		j := NewJwt(cfg, nil)
 
 		_, err := j.GenerateResetPasswordToken(
 			userID,
@@ -129,7 +129,7 @@ func TestValidateResetPaasword(t *testing.T) {
 	userID := uuid.New()
 	email := "test@example.com"
 
-	j := NewJwt(testJWTConfig())
+	j := NewJwt(testJWTConfig(), nil)
 
 	validToken, err := j.GenerateResetPasswordToken(userID, email)
 	if err != nil {
@@ -189,7 +189,7 @@ func TestValidateResetPaasword(t *testing.T) {
 		cfg := testJWTConfig()
 		cfg.AccessExpiry = expiry
 
-		expiredJwt := NewJwt(cfg)
+		expiredJwt := NewJwt(cfg, nil)
 
 		token, err := expiredJwt.GenerateResetPasswordToken(userID, email)
 		if err != nil {
@@ -209,7 +209,7 @@ func TestValidateAccessToken(t *testing.T) {
 	merchantID := uuid.New()
 	role := "owner"
 
-	j := NewJwt(testJWTConfig())
+	j := NewJwt(testJWTConfig(), nil)
 
 	validToken, err := j.GenarateTokenAndExpiry(
 		userID,
@@ -282,7 +282,7 @@ func TestValidateAccessToken(t *testing.T) {
 		cfg := testJWTConfig()
 		cfg.AccessExpiry = expiry
 
-		expiredJwt := NewJwt(cfg)
+		expiredJwt := NewJwt(cfg, nil)
 
 		token, err := expiredJwt.GenarateTokenAndExpiry(
 			userID,
@@ -306,7 +306,7 @@ func TestValidateAccessToken(t *testing.T) {
 		cfg := testJWTConfig()
 		cfg.Secret = otherSecret
 
-		otherJwt := NewJwt(cfg)
+		otherJwt := NewJwt(cfg, nil)
 
 		token, err := otherJwt.GenarateTokenAndExpiry(
 			userID,

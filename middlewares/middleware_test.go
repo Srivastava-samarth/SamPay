@@ -29,7 +29,7 @@ func TestAuthenticate(t *testing.T) {
 	merchantID := uuid.New()
 	role := "owner"
 
-	j := NewJwt(middlewareJWTConfig())
+	j := NewJwt(middlewareJWTConfig(), nil)
 
 	validToken, err := j.GenarateTokenAndExpiry(
 		userID,

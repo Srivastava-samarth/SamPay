@@ -37,7 +37,7 @@ func TestMain(m *testing.M) {
 	jwtService := middlewares.NewJwt(&config.JWTConfig{
 		AccessExpiry:  "3600",
 		RefreshExpiry: "86400",
-	})
+	}, testRepo)
 
 	notificationService, err := notifications.NewEmailService(config.SMTPConfig{})
 	if err != nil {
