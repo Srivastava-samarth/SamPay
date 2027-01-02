@@ -26,9 +26,10 @@ func (a *Registry) CreateMerchantUser(
 }
 
 func (a *Registry) GetMerchantById(
+	ctx context.Context,
 	merchantID uuid.UUID,
 ) (*models.Merchant, error) {
-	return a.Repo.GetMerchantByID(merchantID)
+	return a.Repo.GetMerchantByID(ctx, merchantID)
 }
 
 func (a *Registry) SendUserWelcomeEmail(

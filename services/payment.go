@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"errors"
 
 	models "github.com/Srivastava-samarth/sampay/database/models"
@@ -10,6 +11,7 @@ import (
 )
 
 func (ps *Services) ValidatePaymentRequest(
+	ctx context.Context,
 	request *dto.CreatePaymentRequest,
 	senderMerchantID uuid.UUID,
 ) error {
@@ -38,7 +40,7 @@ func (ps *Services) ValidatePaymentRequest(
 		return errors.New("currency should be INR")
 	}
 
-	senderMerchant, err := ps.Repo.GetMerchantByID(senderMerchantID)
+	senderMerchant, err := ps.Repo.GetMerchantByID(ctx, senderMerchantID)
 	if err != nil {
 		return err
 	}
@@ -57,6 +59,7 @@ func (ps *Services) ValidatePaymentRequest(
 	}
 
 	receiverMerchant, err := ps.Repo.GetMerchantByID(
+		ctx,
 		request.ReceiverMerchantID,
 	)
 	if err != nil {
@@ -87,7 +90,7 @@ func (ps *Services) ValidatePaymentRequest(
 
 func (ps *Services) CalculateFees(
 	amount decimal.Decimal,
-	) (decimal.Decimal, error) {
+) (decimal.Decimal, error) {
 	if amount.LessThanOrEqual(decimal.Zero) {
 		return decimal.Zero, errors.New("amount must be greater than 0")
 	}
@@ -99,9 +102,9 @@ func (ps *Services) CalculateFees(
 }
 
 func (ps *Services) CheckBalance(
-	merchantID uuid.UUID, 
+	merchantID uuid.UUID,
 	amount decimal.Decimal,
-	) (bool, error) {
+) (bool, error) {
 	wallet, errW := ps.GetWalletByMerchantID(merchantID)
 	if errW != nil {
 		return false, errW
@@ -115,7 +118,7 @@ func (ps *Services) CheckBalance(
 
 func (ps *Services) GetPaymentsByMerchantID(
 	merchantID uuid.UUID,
-	) ([]*models.Payment, error) {
+) ([]*models.Payment, error) {
 	if merchantID == uuid.Nil {
 		return nil, errors.New("merchant_id is required")
 	}
@@ -129,7 +132,7 @@ func (ps *Services) GetPaymentsByMerchantID(
 }
 
 func (ps *Services) GetPaymentByID(
-paymentID uuid.UUID,
+	paymentID uuid.UUID,
 ) (*models.Payment, error) {
 	if paymentID == uuid.Nil {
 		return nil, errors.New("payment_id is required")

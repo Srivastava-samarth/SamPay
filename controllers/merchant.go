@@ -1,7 +1,10 @@
 package controllers
 
 import (
+	"context"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/Srivastava-samarth/sampay/constants"
 	models "github.com/Srivastava-samarth/sampay/database/models"
@@ -16,7 +19,8 @@ import (
 func (mc *Controller) CreateMerchant() gin.HandlerFunc {
 
 	return func(c *gin.Context) {
-
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+		defer cancel()
 		var request *dto.CreateMerchantOnboardingRequest
 
 		if err := c.ShouldBindJSON(&request); err != nil {
@@ -29,7 +33,7 @@ func (mc *Controller) CreateMerchant() gin.HandlerFunc {
 			return
 		}
 
-		existingMerchant, errEM := mc.Services.GetMerchantByEmail(request.Email)
+		existingMerchant, errEM := mc.Services.GetMerchantByEmail(ctx, request.Email)
 		if errEM != nil {
 			dto.Fail(
 				c,
@@ -48,7 +52,7 @@ func (mc *Controller) CreateMerchant() gin.HandlerFunc {
 			return
 		}
 
-		if errV := mc.Services.ValidateMerchantOnboardingRequest(request); errV != nil {
+		if errV := mc.Services.ValidateMerchantOnboardingRequest(ctx, request); errV != nil {
 			dto.Fail(
 				c,
 				http.StatusBadRequest,
@@ -60,6 +64,7 @@ func (mc *Controller) CreateMerchant() gin.HandlerFunc {
 
 		// Create initial merchant here
 		merchant, errM := mc.Services.CreateInitialMerchant(
+			ctx,
 			request,
 		)
 
@@ -106,6 +111,7 @@ func (mc *Controller) CreateMerchant() gin.HandlerFunc {
 
 func (mc *Controller) GetMerchantByID() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		ctx := c.Request.Context()
 		merchantID := c.Param("merchant_id")
 		if merchantID == "" {
 			dto.Fail(
@@ -127,7 +133,7 @@ func (mc *Controller) GetMerchantByID() gin.HandlerFunc {
 			)
 			return
 		}
-		merchant, errM := mc.Services.GetMerchantByID(pasredMerchantId)
+		merchant, errM := mc.Services.GetMerchantByID(ctx, pasredMerchantId)
 		if errM != nil {
 			dto.Fail(
 				c,
@@ -148,11 +154,35 @@ func (mc *Controller) GetMerchantByID() gin.HandlerFunc {
 
 func (mc *Controller) GetMerchants() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		merchants, errM := mc.Services.GetMerchants()
+		const (
+			defaultLimit = 10
+			maxLimit     = 100
+		)
+
+		limit := defaultLimit
+		if limitParam := c.Query("limit"); limitParam != "" {
+			parsedLimit, err := strconv.Atoi(limitParam)
+			if err != nil || parsedLimit < 1 || parsedLimit > maxLimit {
+				dto.Fail(c, http.StatusBadRequest, "INVALID_LIMIT", "limit must be between 1 and 100")
+				return
+			}
+			limit = parsedLimit
+		}
+
+		var cursor *string
+		if cursorParam := c.Query("cursor"); cursorParam != "" {
+			cursor = &cursorParam
+		}
+
+		merchants, nextCursor, hasMore, errM := mc.Services.GetMerchants(
+			c.Request.Context(),
+			cursor,
+			limit,
+		)
 		if errM != nil {
 			dto.Fail(
 				c,
-				http.StatusInternalServerError,
+				http.StatusBadRequest,
 				"MERCHANTS_NOT_FOUND",
 				errM.Error(),
 			)
@@ -162,7 +192,11 @@ func (mc *Controller) GetMerchants() gin.HandlerFunc {
 		dto.Respond(
 			c,
 			http.StatusOK,
-			merchants,
+			dto.MerchantPaginationResponse{
+				Merchants: merchants,
+				Cursor:    nextCursor,
+				HasMore:   hasMore,
+			},
 		)
 	}
 }
@@ -252,6 +286,7 @@ func (mc *Controller) ReattemptOnboardingKyc() gin.HandlerFunc {
 
 func (mc *Controller) UpdateMerchantInfo() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		ctx := c.Request.Context()
 		var updateMerchantPayload *dto.UpdateMerchantRequest
 
 		if err := c.ShouldBindJSON(&updateMerchantPayload); err != nil {
@@ -286,7 +321,7 @@ func (mc *Controller) UpdateMerchantInfo() gin.HandlerFunc {
 			return
 		}
 
-		merchant, errM := mc.Services.GetMerchantByID(pasredMerchantId)
+		merchant, errM := mc.Services.GetMerchantByID(ctx, pasredMerchantId)
 		if errM != nil {
 			dto.Fail(
 				c,
@@ -307,7 +342,7 @@ func (mc *Controller) UpdateMerchantInfo() gin.HandlerFunc {
 			return
 		}
 
-		updatedMerchant, errUM := mc.Services.UpdateMerchant(updateMerchantPayload, pasredMerchantId)
+		updatedMerchant, errUM := mc.Services.UpdateMerchant(ctx, updateMerchantPayload, pasredMerchantId)
 		if errUM != nil {
 			dto.Fail(
 				c,
@@ -328,6 +363,7 @@ func (mc *Controller) UpdateMerchantInfo() gin.HandlerFunc {
 
 func (mc *Controller) UpdateMerchantStatus() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		ctx := c.Request.Context()
 		var request *dto.UpdateMerchantStatusRequest
 		if err := c.ShouldBindJSON(&request); err != nil {
 			dto.Fail(
@@ -361,7 +397,7 @@ func (mc *Controller) UpdateMerchantStatus() gin.HandlerFunc {
 			return
 		}
 
-		updatedMerchant, errUM := mc.Services.UpdateMerchantStatus(&request.Status, pasredMerchantId)
+		updatedMerchant, errUM := mc.Services.UpdateMerchantStatus(ctx, &request.Status, pasredMerchantId)
 		if errUM != nil {
 			dto.Fail(
 				c,

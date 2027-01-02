@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"testing"
 
 	"github.com/Srivastava-samarth/sampay/dto"
@@ -9,7 +10,7 @@ import (
 
 func TestGetMerchantByID(t *testing.T) {
 
-	_, err := testServices.GetMerchantByID(uuid.Nil)
+	_, err := testServices.GetMerchantByID(context.Background(), uuid.Nil)
 
 	if err == nil {
 		t.Fatal("expected error, got nil")
@@ -79,7 +80,7 @@ func TestCreateInitialMerchant(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := testServices.CreateInitialMerchant(tt.request)
+			_, err := testServices.CreateInitialMerchant(context.Background(), tt.request)
 
 			if err == nil {
 				t.Fatal("expected error, got nil")
@@ -121,6 +122,7 @@ func TestUpdateMerchantCompliance(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := testServices.UpdateMerchantCompliance(
+				context.Background(),
 				tt.merchantID,
 				tt.response,
 			)
@@ -165,7 +167,7 @@ func TestValidateMerchantOnboardingRequest(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := testServices.ValidateMerchantOnboardingRequest(tt.request)
+			err := testServices.ValidateMerchantOnboardingRequest(context.Background(), tt.request)
 
 			if err == nil {
 				t.Fatal("expected error, got nil")
@@ -209,6 +211,7 @@ func TestUpdateMerchant(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := testServices.UpdateMerchant(
+				context.Background(),
 				tt.request,
 				tt.merchantID,
 			)
@@ -262,6 +265,7 @@ func TestUpdateMerchantStatus(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := testServices.UpdateMerchantStatus(
+				context.Background(),
 				tt.status,
 				tt.merchantID,
 			)
@@ -344,7 +348,7 @@ func TestGetMerchantByEmail(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := testServices.GetMerchantByEmail(tt.email)
+			_, err := testServices.GetMerchantByEmail(context.Background(), tt.email)
 
 			if err == nil {
 				t.Fatal("expected error, got nil")

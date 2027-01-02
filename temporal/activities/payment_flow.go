@@ -25,7 +25,7 @@ func (a *Registry) ValidatePaymentRequest(
 	request *dto.CreatePaymentRequest,
 	merchantID uuid.UUID,
 ) error {
-	return a.Services.ValidatePaymentRequest(request, merchantID)
+	return a.Services.ValidatePaymentRequest(ctx, request, merchantID)
 }
 
 func (a *Registry) CalculateFees(
