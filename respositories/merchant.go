@@ -1,8 +1,11 @@
 package repositories
 
 import (
+	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	models "github.com/Srivastava-samarth/sampay/database/models"
@@ -14,8 +17,9 @@ import (
 )
 
 func (mp *Repository) CreateMerchant(
+	ctx context.Context,
 	request models.Merchant,
-	) (*models.Merchant, error) {
+) (*models.Merchant, error) {
 	merchant := &models.Merchant{
 		ID:                utils.GenerateUUID(),
 		MerchantReference: utils.GenerateMerchantReference(),
@@ -28,7 +32,7 @@ func (mp *Repository) CreateMerchant(
 		CreatedAt:         request.CreatedAt,
 		UpdatedAt:         request.UpdatedAt,
 	}
-	err := mp.DB.Create(merchant).Error
+	err := mp.DB.WithContext(ctx).Create(merchant).Error
 	if err != nil {
 		return nil, err
 	}
@@ -36,10 +40,11 @@ func (mp *Repository) CreateMerchant(
 }
 
 func (mp *Repository) GetMerchantByID(
+	ctx context.Context,
 	merchantID uuid.UUID,
-	) (*models.Merchant, error) {
+) (*models.Merchant, error) {
 	var merchant *models.Merchant
-	err := mp.DB.Where(
+	err := mp.DB.WithContext(ctx).Where(
 		"id = ?",
 		merchantID).
 		First(&merchant).
@@ -53,23 +58,75 @@ func (mp *Repository) GetMerchantByID(
 	return merchant, nil
 }
 
-func (mp *Repository) GetMerchants() ([]*models.Merchant, error) {
+func (mp *Repository) GetMerchants(
+	ctx context.Context,
+	cursor *string,
+	limit int,
+) ([]*models.Merchant, *string, bool, error) {
 	var merchants []*models.Merchant
+	query := mp.DB.WithContext(ctx).Model(&models.Merchant{})
 
-	if err := mp.DB.Find(&merchants).Error; err != nil {
-		return nil, err
+	if cursor != nil {
+		if !strings.HasPrefix(*cursor, "cur-") {
+			return nil, nil, false, errors.New("invalid cursor")
+		}
+
+		cursorBytes, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(*cursor, "cur-"))
+		if err != nil || len(cursorBytes) != 16 {
+			return nil, nil, false, errors.New("invalid cursor")
+		}
+		cursorID, err := uuid.FromBytes(cursorBytes)
+		if err != nil || cursorID == uuid.Nil {
+			return nil, nil, false, errors.New("invalid cursor")
+		}
+
+		var cursorMerchant models.Merchant
+		if err := mp.DB.WithContext(ctx).
+			Select("id", "created_at").
+			Where("id = ?", cursorID).
+			First(&cursorMerchant).Error; err != nil {
+			return nil, nil, false, errors.New("invalid cursor")
+		}
+
+		query = query.Where(
+			"(created_at < ?) OR (created_at = ? AND id < ?)",
+			cursorMerchant.CreatedAt,
+			cursorMerchant.CreatedAt,
+			cursorMerchant.ID,
+		)
 	}
-	return merchants, nil
+
+	if err := query.
+		Order("created_at DESC, id DESC").
+		Limit(limit + 1).
+		Find(&merchants).Error; err != nil {
+		return nil, nil, false, err
+	}
+
+	hasMore := len(merchants) > limit
+	if hasMore {
+		merchants = merchants[:limit]
+	}
+
+	var nextCursor *string
+	if hasMore && len(merchants) > 0 {
+		lastMerchant := merchants[len(merchants)-1]
+		nextCursorValue := "cur-" + base64.RawURLEncoding.EncodeToString(lastMerchant.ID[:])
+		nextCursor = &nextCursorValue
+	}
+
+	return merchants, nextCursor, hasMore, nil
 }
 
 func (mp *Repository) UpdateMerchantCompliance(
+	ctx context.Context,
 	merchantID uuid.UUID,
 	complianceResponse *dto.ComplianceCheckResponse,
 ) (*models.Merchant, error) {
 
 	var merchant models.Merchant
 
-	err := mp.DB.Where("id = ?", merchantID).First(&merchant).Error
+	err := mp.DB.WithContext(ctx).Where("id = ?", merchantID).First(&merchant).Error
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +150,7 @@ func (mp *Repository) UpdateMerchantCompliance(
 	merchant.ComplianceDetails = datatypes.JSON(complianceDetails)
 	merchant.Country = complianceResponse.Country
 
-	if err := mp.DB.Save(&merchant).Error; err != nil {
+	if err := mp.DB.WithContext(ctx).Save(&merchant).Error; err != nil {
 		return nil, err
 	}
 
@@ -101,15 +158,16 @@ func (mp *Repository) UpdateMerchantCompliance(
 }
 
 func (mp *Repository) UpdateMerchantStatus(
-	merchantID uuid.UUID, 
+	ctx context.Context,
+	merchantID uuid.UUID,
 	status string,
-	) (*models.Merchant, error) {
+) (*models.Merchant, error) {
 	updates := map[string]interface{}{
 		"status":     status,
 		"updated_at": time.Now(),
 	}
 
-	err := mp.DB.
+	err := mp.DB.WithContext(ctx).
 		Model(&models.Merchant{}).
 		Where("id = ?", merchantID).
 		Updates(updates).Error
@@ -119,7 +177,7 @@ func (mp *Repository) UpdateMerchantStatus(
 	}
 
 	var merchant *models.Merchant
-	errM := mp.DB.Where("id = ?", merchantID).First(&merchant).Error
+	errM := mp.DB.WithContext(ctx).Where("id = ?", merchantID).First(&merchant).Error
 	if errM != nil {
 		return nil, errM
 	}
@@ -128,9 +186,10 @@ func (mp *Repository) UpdateMerchantStatus(
 }
 
 func (mp *Repository) UpdateMerchant(
-	request *dto.UpdateMerchantRequest, 
+	ctx context.Context,
+	request *dto.UpdateMerchantRequest,
 	merchantID uuid.UUID,
-	) (*models.Merchant, error) {
+) (*models.Merchant, error) {
 	updates := map[string]interface{}{
 		"updated_at": time.Now(),
 	}
@@ -143,7 +202,7 @@ func (mp *Repository) UpdateMerchant(
 		updates["phone_number"] = request.PhoneNumber
 	}
 
-	err := mp.DB.
+	err := mp.DB.WithContext(ctx).
 		Model(&models.Merchant{}).
 		Where("id = ?", merchantID).
 		Updates(updates).Error
@@ -153,7 +212,7 @@ func (mp *Repository) UpdateMerchant(
 	}
 
 	var merchant *models.Merchant
-	if err := mp.DB.
+	if err := mp.DB.WithContext(ctx).
 		Where("id = ?", merchantID).
 		First(&merchant).
 		Error; err != nil {
@@ -164,10 +223,11 @@ func (mp *Repository) UpdateMerchant(
 }
 
 func (mp *Repository) GetMerchantByEmail(
+	ctx context.Context,
 	email string,
-	) (*models.Merchant, error) {
+) (*models.Merchant, error) {
 	var merchant *models.Merchant
-	err := mp.DB.
+	err := mp.DB.WithContext(ctx).
 		Where("email = ?", email).
 		First(&merchant).
 		Error

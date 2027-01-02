@@ -13,16 +13,15 @@ import (
 	"gorm.io/gorm"
 )
 
-
-
 func (ms *Services) GetMerchantByID(
+	ctx context.Context,
 	merchantID uuid.UUID,
-	) (*models.Merchant, error) {
+) (*models.Merchant, error) {
 	if merchantID == uuid.Nil {
 		return nil, errors.New("merchant_id is required")
 	}
 
-	merchant, err := ms.Repo.GetMerchantByID(merchantID)
+	merchant, err := ms.Repo.GetMerchantByID(ctx, merchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -32,17 +31,22 @@ func (ms *Services) GetMerchantByID(
 	return merchant, nil
 }
 
-func (ms *Services) GetMerchants() ([]*models.Merchant, error) {
-	merchants, errM := ms.Repo.GetMerchants()
+func (ms *Services) GetMerchants(
+	ctx context.Context,
+	cursor *string,
+	limit int,
+) ([]*models.Merchant, *string, bool, error) {
+	merchants, nextCursor, hasMore, errM := ms.Repo.GetMerchants(ctx, cursor, limit)
 	if errM != nil {
-		return nil, errM
+		return nil, nil, false, errM
 	}
-	return merchants, nil
+	return merchants, nextCursor, hasMore, nil
 }
 
 func (ms *Services) CreateInitialMerchant(
+	ctx context.Context,
 	merchantRequest *dto.CreateMerchantOnboardingRequest,
-	) (*dto.CreateMerchantOnboardingResponse, error) {
+) (*dto.CreateMerchantOnboardingResponse, error) {
 	if merchantRequest == nil {
 		return nil, errors.New("request can't be empty")
 	}
@@ -74,7 +78,7 @@ func (ms *Services) CreateInitialMerchant(
 		UpdatedAt:        time.Now(),
 	}
 
-	initialMerchant, err := ms.Repo.CreateMerchant(initialMerchantRequest)
+	initialMerchant, err := ms.Repo.CreateMerchant(ctx, initialMerchantRequest)
 	if err != nil {
 		return nil, err
 	}
@@ -95,9 +99,10 @@ func (ms *Services) CreateInitialMerchant(
 }
 
 func (ms *Services) UpdateMerchantCompliance(
-	merchantID uuid.UUID, 
+	ctx context.Context,
+	merchantID uuid.UUID,
 	complianceResponse *dto.ComplianceCheckResponse,
-	) (*models.Merchant, error) {
+) (*models.Merchant, error) {
 	if merchantID == uuid.Nil {
 		return nil, errors.New("merchant_id is required")
 	}
@@ -106,7 +111,7 @@ func (ms *Services) UpdateMerchantCompliance(
 		return nil, errors.New("compliance response is required")
 	}
 
-	updatedMerchant, err := ms.Repo.UpdateMerchantCompliance(merchantID, complianceResponse)
+	updatedMerchant, err := ms.Repo.UpdateMerchantCompliance(ctx, merchantID, complianceResponse)
 	if err != nil {
 		return nil, err
 	}
@@ -114,8 +119,9 @@ func (ms *Services) UpdateMerchantCompliance(
 }
 
 func (ms *Services) ValidateMerchantOnboardingRequest(
+	ctx context.Context,
 	r *dto.CreateMerchantOnboardingRequest,
-	) error {
+) error {
 	switch r.MerchantType {
 	case "individual":
 		if r.Individual == nil {
@@ -132,6 +138,7 @@ func (ms *Services) ValidateMerchantOnboardingRequest(
 }
 
 func (ms *Services) UpdateMerchant(
+	ctx context.Context,
 	request *dto.UpdateMerchantRequest,
 	merchantID uuid.UUID,
 ) (*models.Merchant, error) {
@@ -143,7 +150,7 @@ func (ms *Services) UpdateMerchant(
 		return nil, errors.New("merchant_id is required")
 	}
 
-	updatedMerchant, errUM := ms.Repo.UpdateMerchant(request, merchantID)
+	updatedMerchant, errUM := ms.Repo.UpdateMerchant(ctx, request, merchantID)
 	if errUM != nil {
 		return nil, errUM
 	}
@@ -152,6 +159,7 @@ func (ms *Services) UpdateMerchant(
 }
 
 func (ms *Services) UpdateMerchantStatus(
+	ctx context.Context,
 	status *string,
 	merchantID uuid.UUID,
 ) (*models.Merchant, error) {
@@ -169,10 +177,10 @@ func (ms *Services) UpdateMerchantStatus(
 		return nil, errors.New("merchant_id is required")
 	}
 
-	err := ms.DB.Transaction(func(tx *gorm.DB) error {
+	err := ms.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		repo := ms.Repo.WithTx(tx)
 
-		oldMerchant, err := repo.GetMerchantByID(merchantID)
+		oldMerchant, err := repo.GetMerchantByID(ctx, merchantID)
 		if err != nil {
 			return err
 		}
@@ -183,6 +191,7 @@ func (ms *Services) UpdateMerchantStatus(
 		}
 
 		merchant, err := repo.UpdateMerchantStatus(
+			ctx,
 			merchantID,
 			*status,
 		)
@@ -237,7 +246,7 @@ func (ms *Services) UpdateMerchantKycInfo(
 		return nil, errors.New("request can't be empty")
 	}
 
-	merchant, err := ms.Repo.GetMerchantByID(merchantID)
+	merchant, err := ms.Repo.GetMerchantByID(ctx, merchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -301,12 +310,13 @@ func (ms *Services) UpdateMerchantKycInfo(
 
 	var updatedMerchant *models.Merchant
 
-	err = ms.DB.Transaction(func(tx *gorm.DB) error {
+	err = ms.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 
 		repo := ms.Repo.WithTx(tx)
 
 		updatedComplianceMerchant, err :=
 			repo.UpdateMerchantCompliance(
+				ctx,
 				merchantID,
 				complianceResult,
 			)
@@ -334,6 +344,7 @@ func (ms *Services) UpdateMerchantKycInfo(
 
 		updatedMerchant, err =
 			repo.UpdateMerchantStatus(
+				ctx,
 				merchantID,
 				merchantStatus,
 			)
@@ -377,13 +388,14 @@ func (ms *Services) UpdateMerchantKycInfo(
 }
 
 func (ms *Services) GetMerchantByEmail(
+	ctx context.Context,
 	email string,
-	) (*models.Merchant, error) {
+) (*models.Merchant, error) {
 	if email == "" {
 		return nil, errors.New("email is required")
 	}
 
-	merchant, errM := ms.Repo.GetMerchantByEmail(email)
+	merchant, errM := ms.Repo.GetMerchantByEmail(ctx, email)
 	if errM != nil {
 		return nil, errM
 	}

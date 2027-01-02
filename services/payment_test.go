@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"testing"
 
 	"github.com/Srivastava-samarth/sampay/dto"
@@ -145,7 +146,7 @@ func TestPaymentService_ValidatePaymentRequest_InvalidInput(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := testServices.ValidatePaymentRequest(tt.request, tt.senderID)
+			err := testServices.ValidatePaymentRequest(context.Background(), tt.request, tt.senderID)
 
 			if err == nil {
 				t.Fatal("expected error, got nil")

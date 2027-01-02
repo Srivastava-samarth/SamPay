@@ -437,7 +437,7 @@ func TestGetMerchantById(t *testing.T) {
 			t.Fatalf("failed to create merchant: %v", err)
 		}
 
-		result, err := activityRegistry.GetMerchantById(merchant.ID)
+		result, err := activityRegistry.GetMerchantById(context.Background(), merchant.ID)
 
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
@@ -459,7 +459,7 @@ func TestGetMerchantById(t *testing.T) {
 	t.Run("merchant does not exist", func(t *testing.T) {
 		merchantID := uuid.New()
 
-		result, err := testRepo.GetMerchantByID(merchantID)
+		result, err := testRepo.GetMerchantByID(context.Background(), merchantID)
 
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)

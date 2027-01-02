@@ -316,6 +316,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 	}
 	t.Run("request is nil", func(t *testing.T) {
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			nil,
 			uuid.New(),
 		)
@@ -340,6 +341,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			uuid.Nil,
 		)
@@ -363,6 +365,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			uuid.New(),
 		)
@@ -389,6 +392,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			merchantID,
 		)
@@ -413,6 +417,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			uuid.New(),
 		)
@@ -437,6 +442,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			uuid.New(),
 		)
@@ -461,6 +467,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			uuid.New(),
 		)
@@ -491,6 +498,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			uuid.New(),
 		)
@@ -526,6 +534,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			senderMerchant.ID,
 		)
@@ -563,6 +572,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			senderMerchant.ID,
 		)
@@ -605,6 +615,7 @@ func TestValidatePaymentRequest(t *testing.T) {
 		}
 
 		err := testServices.ValidatePaymentRequest(
+			context.Background(),
 			request,
 			senderMerchant.ID,
 		)

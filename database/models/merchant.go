@@ -11,7 +11,7 @@ type Merchant struct {
 	ID                uuid.UUID      `json:"id" gorm:"primaryKey"`
 	MerchantReference string         `json:"merchant_reference" gorm:"unique"`
 	MerchantName      string         `json:"merchant_name"`
-	Email             string         `json:"email"`
+	Email             string         `json:"email" gorm:"index:idx_unique_active_merchant_email,unique,where:status = 'active'"`
 	PhoneNumber       string         `json:"phone_number"`
 	Status            string         `json:"status"`
 	MerchantType      string         `json:"merchant_type" gorm:"not null"`

@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 	"time"
@@ -29,7 +30,7 @@ func TestCreateMerchant(t *testing.T) {
 		ComplianceStatus: complianceStatus,
 	}
 
-	result, err := testRepo.CreateMerchant(*merchant)
+	result, err := testRepo.CreateMerchant(context.Background(), *merchant)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -64,7 +65,7 @@ func TestGetMerchantByID(t *testing.T) {
 		t.Fatalf("failed to create merchant: %v", err)
 	}
 
-	result, err := testRepo.GetMerchantByID(merchant.ID)
+	result, err := testRepo.GetMerchantByID(context.Background(), merchant.ID)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -80,7 +81,7 @@ func TestGetMerchantByID(t *testing.T) {
 
 	nonExistingID := uuid.New()
 
-	result, err = testRepo.GetMerchantByID(nonExistingID)
+	result, err = testRepo.GetMerchantByID(context.Background(), nonExistingID)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -104,7 +105,7 @@ func TestGetMerchants(t *testing.T) {
 		t.Fatalf("failed to create merchant: %v", err)
 	}
 
-	result, err := testRepo.GetMerchants()
+	result, _, _, err := testRepo.GetMerchants(context.Background(), nil, 10)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -158,7 +159,7 @@ func TestUpdateMerchantCompliance(t *testing.T) {
 		ComplianceDetails: dto.ComplianceDetails{},
 	}
 
-	result, err := testRepo.UpdateMerchantCompliance(merchant.ID, complianceResponse)
+	result, err := testRepo.UpdateMerchantCompliance(context.Background(), merchant.ID, complianceResponse)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -204,7 +205,7 @@ func TestUpdateMerchantStatus(t *testing.T) {
 
 	status := "inactive"
 
-	result, err := testRepo.UpdateMerchantStatus(merchant.ID, status)
+	result, err := testRepo.UpdateMerchantStatus(context.Background(), merchant.ID, status)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -239,7 +240,7 @@ func TestUpdateMerchant(t *testing.T) {
 		PhoneNumber:  newPhone,
 	}
 
-	result, err := testRepo.UpdateMerchant(request, merchant.ID)
+	result, err := testRepo.UpdateMerchant(context.Background(), request, merchant.ID)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -264,7 +265,7 @@ func TestUpdateMerchant(t *testing.T) {
 		PhoneNumber:  "",
 	}
 
-	result, err = testRepo.UpdateMerchant(request, merchant.ID)
+	result, err = testRepo.UpdateMerchant(context.Background(), request, merchant.ID)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -287,7 +288,7 @@ func TestGetMerchantByEmail(t *testing.T) {
 		t.Fatalf("failed to create merchant: %v", err)
 	}
 
-	result, err := testRepo.GetMerchantByEmail(merchant.Email)
+	result, err := testRepo.GetMerchantByEmail(context.Background(), merchant.Email)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -307,7 +308,7 @@ func TestGetMerchantByEmail(t *testing.T) {
 
 	nonExistingEmail := uuid.NewString() + "@test.com"
 
-	result, err = testRepo.GetMerchantByEmail(nonExistingEmail)
+	result, err = testRepo.GetMerchantByEmail(context.Background(), nonExistingEmail)
 
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)

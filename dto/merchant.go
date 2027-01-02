@@ -3,8 +3,15 @@ package dto
 import (
 	"time"
 
+	models "github.com/Srivastava-samarth/sampay/database/models"
 	"github.com/google/uuid"
 )
+
+type MerchantPaginationResponse struct {
+	Merchants []*models.Merchant `json:"merchants"`
+	Cursor    *string            `json:"cursor,omitempty"`
+	HasMore   bool               `json:"has_more"`
+}
 
 type IndividualMerchantOnboardingRequest struct {
 	FirstName   string `json:"first_name" validate:"required"`
